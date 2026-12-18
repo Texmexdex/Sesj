@@ -308,10 +308,17 @@ const r5 = (n) => Math.round(n / 5) * 5;
 const r2 = (n) => Math.round(n * 100) / 100;
 const find = (arr, k) => arr.find((o) => o.k === k) || arr[0];
 const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
-function store(key, val) { try { if (val === undefined) { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } localStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; } }
-function toast(msg) {
+let storeWarned = false;
+function store(key, val) { try { if (val === undefined) { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } localStorage.setItem(key, JSON.stringify(val)); } catch (e) {
+  // Never fail quietly: a failed read means saved data was not loaded, a failed write means it is not being saved.
+  const op = val === undefined ? "read" : "save";
+  console.error("Storage " + op + " failed for " + key + ":", e);
+  if (!storeWarned) { storeWarned = true; toast("Storage " + op + " failed for " + key + " (" + (e && e.message ? e.message : e) + "). Drafts, settings and unsent quotes may not be saved on this device. Check that browser storage is allowed and not full.", 8000); }
+  return null;
+} }
+function toast(msg, ms = 2400) {
   const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t);
-  setTimeout(() => t.remove(), 2400);
+  setTimeout(() => t.remove(), ms);
 }
 
 /* ---------- pricing engine (identical for everyone) ---------- */
